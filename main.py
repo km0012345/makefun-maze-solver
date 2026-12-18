@@ -10,8 +10,9 @@ _B = bytearray(b"0" * 256)
 for _c in b".SE":
     _B[_c] = 49
 _B = bytes(_B)
-# byte -> 8 bytes of 0/1, LSB first
-_EXP = [bytes((b >> i) & 1 for i in range(8)) for b in range(256)]
+# byte -> 8 bytes of 0/1, LSB first; built lazily in bfs_from (rare path)
+# so the common paths do not pay its construction at startup
+_EXP = None
 
 
 def bibfs(m, C, W, s, e, cap=0):
@@ -186,6 +187,9 @@ def bitset(m, C, W, R, s, e):
 
 
 def bfs_from(unvisited, front, d, W, R, target_bit):
+    global _EXP
+    if _EXP is None:
+        _EXP = [bytes((b >> i) & 1 for i in range(8)) for b in range(256)]
     total = R * W
     raw = unvisited.to_bytes((total + 7) // 8, "little")
     g = bytearray(W)
